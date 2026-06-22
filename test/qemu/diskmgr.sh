@@ -221,13 +221,15 @@ function diskmgr_configure_grub () {
   echo D: "Gonna copy GRUB config files from: $GRUB_CFGDIR/"
   echo 'configfile "$prefix/'"${DISKIMG[grub:real_main]}"'"' \
     >tmp.esp/grub/grub.cfg || return $?
-  local ORIG= SXS=0
-  for ORIG in "$GRUB_CFGDIR"/*.grub ; do
+  local ORIG= DEST= SXS=0
+  for ORIG in "$GRUB_CFGDIR"/{,[a-z]*/}*.grub ; do
     [ -f "$ORIG" ] || continue
     case "$ORIG" in
       *.@* ) continue;;
     esac
-    cp --target-directory=tmp.esp/grub/ -- "$ORIG" || return $?$(
+    DEST="tmp.esp/grub/${ORIG:${#GRUB_CFGDIR}+1}"
+    DEST="${DEST%/*}/"
+    cp --target-directory="$DEST" -- "$ORIG" || return $?$(
       echo E: "Failed to copy GRUB config file '$ORIG'!" >&2)
     (( SXS += 1 ))
   done
