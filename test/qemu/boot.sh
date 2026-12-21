@@ -45,7 +45,10 @@ function qemuboot_cli_main () {
     "Boot disk must be a file or a block device: ${BOOTDISK:-(none)}")
 
   [ -n "$QEMU_SERIAL_TCP_PORT" ] || local QEMU_SERIAL_TCP_PORT=$(
-    )30865 # csync2 should be rare on a dev machine.
+    echo -n 30865,  # csync2 should be rare on a dev machine.
+    # Also add a multi-purpose extra port for initrd shell or file transfer:
+    echo -n 20011,  # isdnlog should no longer be in widespread use either.
+    )
   [ -n "$QEMU_RAM_LIMIT_MB" ] || local QEMU_RAM_LIMIT_MB=128
 
   case "$BIOS" in
@@ -106,10 +109,7 @@ function qemuboot_cli_main () {
 
   [ -z "$QEMU_GUEST_NAME" ] || BOOT_CMD+=( -name "$GUEST_NAME" )
   [ -z "$QEMU_GUEST_UUID" ] || BOOT_CMD+=( -uuid "$GUEST_UUID" )
-  if [ "$QEMU_SERIAL_TCP_PORT" != 0 ]; then
-    qemuboot_verify_sermon || return $?
-    BOOT_CMD+=( -serial tcp:localhost:"$QEMU_SERIAL_TCP_PORT",reconnect=5 )
-  fi
+  qemuboot_setup_serial_ports || return $?
 
   echo D: "run: ${BOOT_CMD[*]}"
   "${BOOT_CMD[@]}" &
@@ -143,6 +143,22 @@ function qemuboot_cli_main () {
 }
 
 
+function qemuboot_setup_serial_ports () {
+  local TODO="$QEMU_SERIAL_TCP_PORT"
+  [ -n "$TODO" ] || return 0
+  [ "$TODO" != 0 ] || return 0
+  qemuboot_verify_sermon || return $?
+
+  local PORT=
+  TODO+=, # trailing comma ensures it will eventually be empty
+  while [ -n "$TODO" ]; do
+    PORT="${TODO%%,*}"; TODO="${TODO#*,}"
+    [ -n "$PORT" ] || continue
+    BOOT_CMD+=( -serial tcp:localhost:"$PORT",reconnect=5 )
+  done
+}
+
+
 function qemuboot_verify_sermon () {
   local PROG="${QEMU_SERMON_PROGNAME:-netcat}"
   [ "$PROG" != //ignore ] || return 0
@@ -150,7 +166,7 @@ function qemuboot_verify_sermon () {
   local RGX="$QEMU_SERMON_PID_PORT_RGX"
   [ -n "$RGX" ] ||
     RGX='s~^\S+\s+([0-9]+)\s+qemu-sermon +(-\S+ +)+<port>$~\1~p'
-  local PORT="$QEMU_SERIAL_TCP_PORT"
+  local PORT="${QEMU_SERIAL_TCP_PORT%%,*}"
   RGX="${RGX//'<port>'/$PORT}"
   local FOUND="$(ps ho user,pid,args -C "$PROG" | sed -nre "$RGX")"
   case "$FOUND" in
