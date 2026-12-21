@@ -219,16 +219,17 @@ function diskmgr_configure_grub () {
   [ -n "$GRUB_CFGDIR" ] || local GRUB_CFGDIR='../..'
   GRUB_CFGDIR="${GRUB_CFGDIR%/}"
   echo D: "Gonna copy GRUB config files from: $GRUB_CFGDIR/"
+  local GRUB_CFGD='tmp.esp/grub'
   echo 'configfile "$prefix/'"${DISKIMG[grub:real_main]}"'"' \
-    >tmp.esp/grub/grub.cfg || return $?
-  local ORIG= DEST= SXS=0
+    >"$GRUB_CFGD"/grub.cfg || return $?
+  local ORIG= SUB= VAL= DEST= SXS=0
   for ORIG in "$GRUB_CFGDIR"/{,[a-z]*/}*.grub ; do
     [ -f "$ORIG" ] || continue
-    case "$ORIG" in
-      *.@* ) continue;;
-    esac
-    DEST="tmp.esp/grub/${ORIG:${#GRUB_CFGDIR}+1}"
+    SUB="${ORIG:${#GRUB_CFGDIR}+1}"
+    diskmgr_configure_grub__allow_copying "$SUB" || continue
+    DEST="$GRUB_CFGD/$SUB"
     DEST="${DEST%/*}/"
+    mkdir --parents -- "$DEST"
     cp --target-directory="$DEST" -- "$ORIG" || return $?$(
       echo E: "Failed to copy GRUB config file '$ORIG'!" >&2)
     (( SXS += 1 ))
@@ -236,9 +237,19 @@ function diskmgr_configure_grub () {
   echo D: "Copied $SXS GRUB config files."
 
   echo D: 'Writing grubenv file:'
-  diskmgr_gen_grubenv >tmp.esp/grub/grubenv || return $?
+  diskmgr_gen_grubenv >"$GRUB_CFGD"/grubenv || return $?
 
   echo D: 'Done configuring GRUB.'
+}
+
+
+function diskmgr_configure_grub__allow_copying () {
+  local SUB="$1"
+  # Discard false-positive exclusion clues:
+  SUB="${SUB//.@$QEMU_HOSTNAME./.}"
+  case "$SUB" in
+    *.@* ) return 1;; # File is host-specific and meant for another host.
+  esac
 }
 
 
