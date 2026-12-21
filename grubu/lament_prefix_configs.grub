@@ -1,0 +1,23 @@
+# -*- coding: utf-8, tab-width: 2 -*-
+
+set stray_configs=
+
+insmod regexp
+for item in "$prefix/"cfg.*.grub; do
+  if [ -f "$item" ]; then
+    if rgx_ne stray_name 1 '/([^/]+)$' "$item"; then
+      set stray_configs="$stray_configs $stray_name"
+    fi
+  fi
+done
+rmmod regexp
+unset item
+unset stray_name
+
+if [ -n "$stray_configs" ]; then
+  echo
+  echo
+  wait + "W: Found stray config files in $prefix/:$stray_configs"
+  echo
+fi
+unset stray_configs

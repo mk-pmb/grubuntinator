@@ -57,6 +57,7 @@ set root_label='?no_label?'
 label_by_prtn root_label "$root"
 export root_label
 echo "D: Booting from partition $root = '$root_label'."
+source "$cfgd/lament_prefix_configs.grub"
 
 qsource "$cfgd/cfg.early_defaults.grub"
 qsource "$cfgd/cfg.@$hostname.early.grub"
