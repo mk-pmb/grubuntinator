@@ -1,4 +1,9 @@
 
+# Host-specific files:
+/*.@*
+
+
+
 # Auto-generated files:
 /tmp.*
 

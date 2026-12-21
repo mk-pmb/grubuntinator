@@ -9,7 +9,8 @@ function sermon_cli_init () {
   local SELFPATH="$(dirname -- "$SELFFILE")"
   # cd -- "$SELFPATH" || return $?
 
-  local PORT="${1:-30865}"
+  local PORT="${1:-20011}"
+  # ^-- Using the isdnlog port emphasizes how this is for logging only.
   local TASK="${1:-listen}"
   sermon_"$TASK" "$@"; return $?
 }

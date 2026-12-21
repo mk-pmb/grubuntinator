@@ -45,9 +45,10 @@ function qemuboot_cli_main () {
     "Boot disk must be a file or a block device: ${BOOTDISK:-(none)}")
 
   [ -n "$QEMU_SERIAL_TCP_PORT" ] || local QEMU_SERIAL_TCP_PORT=$(
-    echo -n 30865,  # csync2 should be rare on a dev machine.
     # Also add a multi-purpose extra port for initrd shell or file transfer:
     echo -n 20011,  # isdnlog should no longer be in widespread use either.
+    # ^-- Ensure first port number is in sync with sermon.
+    echo -n 30865,  # csync2 should be rare on a dev machine.
     )
   [ -n "$QEMU_RAM_LIMIT_MB" ] || local QEMU_RAM_LIMIT_MB=128
 
